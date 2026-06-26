@@ -3,6 +3,8 @@ import pandas as pd
 import plotly.express as px
 import numpy as np
 import os
+import requests
+from datetime import date
 
 DATA_DIR = os.path.dirname(__file__)
 
@@ -28,6 +30,35 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+# ── 날씨 데이터 ──────────────────────────────────────────────────────────────
+
+WEATHER_DESC = {
+    0: ("☀️", "맑음"),        1: ("🌤️", "대체로 맑음"),  2: ("⛅", "구름 조금"),
+    3: ("☁️", "흐림"),        45: ("🌫️", "안개"),        48: ("🌫️", "안개"),
+    51: ("🌦️", "이슬비"),    53: ("🌦️", "이슬비"),     55: ("🌧️", "이슬비"),
+    61: ("🌧️", "비"),        63: ("🌧️", "비"),          65: ("🌧️", "강한 비"),
+    71: ("🌨️", "눈"),        73: ("🌨️", "눈"),          75: ("❄️", "강한 눈"),
+    80: ("🌦️", "소나기"),    81: ("🌧️", "소나기"),      82: ("⛈️", "강한 소나기"),
+    95: ("⛈️", "뇌우"),      96: ("⛈️", "뇌우+우박"),   99: ("⛈️", "뇌우+우박"),
+}
+
+@st.cache_data(ttl=1800)
+def fetch_seoul_weather():
+    try:
+        url = (
+            "https://api.open-meteo.com/v1/forecast"
+            "?latitude=37.5665&longitude=126.9780"
+            "&current=temperature_2m,apparent_temperature,weathercode"
+            "&hourly=temperature_2m"
+            "&timezone=Asia%2FSeoul"
+            "&forecast_days=1"
+        )
+        r = requests.get(url, timeout=5)
+        r.raise_for_status()
+        return r.json()
+    except Exception:
+        return None
 
 # ── 데이터 로드 ───────────────────────────────────────────────────────────────
 
@@ -130,6 +161,57 @@ if df.empty:
 
 st.title("📊 PB 매출 대시보드")
 st.caption("배민 B마트 | 고객 세그먼트별 PB 상품 매출 증가 전략 수립")
+
+# ── 서울 날씨 ─────────────────────────────────────────────────────────────────
+
+weather = fetch_seoul_weather()
+
+if weather:
+    cur       = weather["current"]
+    temp      = cur["temperature_2m"]
+    feels     = cur["apparent_temperature"]
+    wcode     = cur["weathercode"]
+    emoji, desc = WEATHER_DESC.get(wcode, ("🌡️", "알 수 없음"))
+
+    # 오늘 시간별 기온 데이터프레임
+    today_str = date.today().strftime("%Y-%m-%d")
+    hourly_df = pd.DataFrame({
+        "time": weather["hourly"]["time"],
+        "temp": weather["hourly"]["temperature_2m"],
+    })
+    hourly_df = hourly_df[hourly_df["time"].str.startswith(today_str)].copy()
+    hourly_df["hour"] = hourly_df["time"].str[11:16]   # "HH:MM"
+
+    st.markdown("---")
+    st.markdown("#### 🌡️ 서울 현재 날씨")
+
+    w_col1, w_col2, w_col3, w_col4 = st.columns([1, 1, 1, 3])
+
+    with w_col1:
+        st.metric("현재 기온", f"{temp}°C")
+    with w_col2:
+        st.metric("체감 기온", f"{feels}°C")
+    with w_col3:
+        st.metric("날씨", f"{emoji} {desc}")
+    with w_col4:
+        fig_w = px.line(
+            hourly_df, x="hour", y="temp",
+            markers=True,
+            labels={"hour": "시각", "temp": "기온 (°C)"},
+            title="오늘의 시간별 기온",
+        )
+        fig_w.update_traces(line_color="#E07B54", marker_color="#E07B54")
+        fig_w.update_layout(
+            height=160,
+            margin=dict(t=30, b=10, l=40, r=10),
+            title_font_size=12,
+            xaxis=dict(tickangle=-45, tickfont_size=10),
+            yaxis=dict(tickfont_size=10),
+        )
+        st.plotly_chart(fig_w, use_container_width=True)
+else:
+    st.caption("날씨 정보를 불러올 수 없습니다.")
+
 st.markdown("<br>", unsafe_allow_html=True)
 st.markdown("---")
 
