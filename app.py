@@ -12,18 +12,17 @@ st.markdown(
     """
     <style>
     .block-container {
-        padding-left: 4rem !important;
-        padding-right: 8rem !important;
+        padding-left: 2rem !important;
+        padding-right: 3rem !important;
         padding-top: 2rem !important;
     }
     [data-testid="stHorizontalBlock"] {
-        gap: 4rem !important;
-        margin-top: 1.5rem !important;
-        margin-bottom: 1.5rem !important;
+        margin-top: 1rem !important;
+        margin-bottom: 1rem !important;
     }
     hr {
-        margin-top: 2.5rem !important;
-        margin-bottom: 2.5rem !important;
+        margin-top: 2rem !important;
+        margin-bottom: 2rem !important;
     }
     </style>
     """,
@@ -153,7 +152,7 @@ st.markdown("---")
 # 행 1 : PB 구매율 | PB 객단가
 # ══════════════════════════════════════════════════════════════════════════════
 
-col_a, col_b = st.columns(2)
+col_a, col_b = st.columns(2, gap="large")
 
 with col_a:
     st.markdown("**① 세그먼트별 PB 상품 구매율**")
@@ -210,7 +209,7 @@ st.markdown("---")
 # 행 2 : 월별 추이 | PB vs 일반 매출
 # ══════════════════════════════════════════════════════════════════════════════
 
-col_c, col_d = st.columns(2)
+col_c, col_d = st.columns(2, gap="large")
 
 with col_c:
     st.markdown("**③ 월별 × 세그먼트별 PB 매출 추이**")
@@ -257,7 +256,7 @@ st.markdown("---")
 # 행 3 : 카테고리별 PB 매출 | 세그먼트별 할인율
 # ══════════════════════════════════════════════════════════════════════════════
 
-col_e, col_f = st.columns(2)
+col_e, col_f = st.columns(2, gap="large")
 
 with col_e:
     st.markdown("**⑤ 카테고리별 PB 상품 매출**")
@@ -308,7 +307,7 @@ st.markdown("---")
 # 행 4 : 지역별 PB 매출 | 마진율 버블
 # ══════════════════════════════════════════════════════════════════════════════
 
-col_g, col_h = st.columns(2)
+col_g, col_h = st.columns(2, gap="large")
 
 with col_g:
     st.markdown("**⑦ 지역별 PB 상품 매출**")
@@ -353,7 +352,7 @@ st.markdown("---")
 # 행 5 : 고객 만족도 | 인사이트 요약
 # ══════════════════════════════════════════════════════════════════════════════
 
-col_i, col_j = st.columns(2)
+col_i, col_j = st.columns(2, gap="large")
 
 with col_i:
     st.markdown("**⑨ 세그먼트 × PB/일반 별 평균 고객 만족도**")
