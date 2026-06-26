@@ -2,6 +2,9 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import numpy as np
+import os
+
+DATA_DIR = os.path.dirname(__file__)
 
 st.set_page_config(page_title="PB 매출 대시보드", layout="wide", page_icon="📊")
 
@@ -31,8 +34,8 @@ st.markdown(
 
 @st.cache_data
 def load_data():
-    product = pd.read_excel("B마트_상품마스터_더미데이터.xlsx")
-    orders  = pd.read_excel("B마트_주문데이터_더미데이터.xlsx")
+    product = pd.read_excel(os.path.join(DATA_DIR, "B마트_상품마스터_더미데이터.xlsx"))
+    orders  = pd.read_excel(os.path.join(DATA_DIR, "B마트_주문데이터_더미데이터.xlsx"))
     df = orders.merge(product, on="product_id", how="left")
     df["order_date"] = pd.to_datetime(df["order_date"])
     df["year_month"] = df["order_date"].dt.to_period("M").astype(str)
