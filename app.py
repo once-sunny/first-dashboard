@@ -12,8 +12,8 @@ st.markdown(
     """
     <style>
     .block-container {
-        padding-left: 12rem !important;
-        padding-right: 12rem !important;
+        padding-left: 4rem !important;
+        padding-right: 8rem !important;
         padding-top: 2rem !important;
     }
     [data-testid="stHorizontalBlock"] {
@@ -42,16 +42,90 @@ def load_data():
     df["is_pb_bool"] = df["is_pb"] == "Y"
     return df
 
-df    = load_data()
+raw = load_data()
+
+# ── 사이드바 필터 ─────────────────────────────────────────────────────────────
+
+with st.sidebar:
+    st.header("🔍 필터")
+    st.markdown("---")
+
+    # 기간
+    all_months = sorted(raw["year_month"].unique())
+    st.markdown("**📅 기간 (월)**")
+    sel_months = st.multiselect(
+        label="기간 선택",
+        options=all_months,
+        default=all_months,
+        label_visibility="collapsed",
+    )
+
+    st.markdown("**👥 고객 세그먼트**")
+    seg_options = ["신규", "재구매", "VIP"]
+    sel_segs = st.multiselect(
+        label="세그먼트 선택",
+        options=seg_options,
+        default=seg_options,
+        label_visibility="collapsed",
+    )
+
+    st.markdown("**📍 지역**")
+    all_regions = sorted(raw["region"].unique())
+    sel_regions = st.multiselect(
+        label="지역 선택",
+        options=all_regions,
+        default=all_regions,
+        label_visibility="collapsed",
+    )
+
+    st.markdown("**📦 카테고리**")
+    all_cats = sorted(raw["category"].unique())
+    sel_cats = st.multiselect(
+        label="카테고리 선택",
+        options=all_cats,
+        default=all_cats,
+        label_visibility="collapsed",
+    )
+
+    st.markdown("---")
+    if st.button("🔄 필터 초기화", use_container_width=True):
+        st.rerun()
+
+    st.caption(f"전체 {len(raw):,}건 중")
+
+# ── 필터 적용 ─────────────────────────────────────────────────────────────────
+
+# 선택 항목이 하나라도 비어 있으면 빈 df 방지 → 전체로 대체
+sel_months  = sel_months  or all_months
+sel_segs    = sel_segs    or seg_options
+sel_regions = sel_regions or all_regions
+sel_cats    = sel_cats    or all_cats
+
+df = raw[
+    raw["year_month"].isin(sel_months) &
+    raw["customer_segment"].isin(sel_segs) &
+    raw["region"].isin(sel_regions) &
+    raw["category"].isin(sel_cats)
+].copy()
+
 pb_df = df[df["is_pb_bool"]]
+
+# 필터 적용 건수 사이드바에 표시
+st.sidebar.caption(f"**{len(df):,}건** 표시 중")
+
+# ── 상수 ─────────────────────────────────────────────────────────────────────
 
 SEG_ORDER = ["신규", "재구매", "VIP"]
 PALETTE   = {"신규": "#4C72B0", "재구매": "#55A868", "VIP": "#C44E52"}
+BAR_GAP   = 0.524
+CHART_H   = 270
+MARGIN    = dict(t=20, b=30, l=55, r=20)
 
-# bargap: gap = 110% of bar width  →  bargap / (1 - bargap) = 1.1  →  bargap ≈ 0.524
-BAR_GAP  = 0.524
-CHART_H  = 270
-MARGIN   = dict(t=20, b=30, l=55, r=20)
+# ── 빈 데이터 가드 ────────────────────────────────────────────────────────────
+
+if df.empty:
+    st.warning("선택한 필터 조건에 해당하는 데이터가 없습니다. 필터를 조정해 주세요.")
+    st.stop()
 
 # ── 헤더 ─────────────────────────────────────────────────────────────────────
 
@@ -64,14 +138,14 @@ st.markdown("---")
 
 total_rev = df["net_sales"].sum()
 pb_rev    = pb_df["net_sales"].sum()
-pb_rate   = pb_df["order_id"].nunique() / df["order_id"].nunique() * 100
-avg_aov   = pb_df["net_sales"].mean()
+pb_rate   = (pb_df["order_id"].nunique() / df["order_id"].nunique() * 100) if len(df) else 0
+avg_aov   = pb_df["net_sales"].mean() if len(pb_df) else 0
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("전체 매출",             f"₩{total_rev:,.0f}")
-c2.metric("PB 매출",               f"₩{pb_rev:,.0f}")
+c1.metric("전체 매출",              f"₩{total_rev:,.0f}")
+c2.metric("PB 매출",                f"₩{pb_rev:,.0f}")
 c3.metric("PB 구매 비율 (주문 기준)", f"{pb_rate:.1f}%")
-c4.metric("PB 평균 객단가",         f"₩{avg_aov:,.0f}")
+c4.metric("PB 평균 객단가",          f"₩{avg_aov:,.0f}")
 
 st.markdown("---")
 
@@ -314,10 +388,11 @@ with col_j:
     st.markdown("<br>", unsafe_allow_html=True)
 
     vip_rate = rate_data.set_index("customer_segment").loc["VIP",  "pb_rate"] \
-               if "VIP"   in rate_data["customer_segment"].values else 0
+               if "VIP"  in rate_data["customer_segment"].values else 0
     new_rate = rate_data.set_index("customer_segment").loc["신규", "pb_rate"] \
-               if "신규"  in rate_data["customer_segment"].values else 0
-    top_cat  = cat_sales.sort_values("net_sales", ascending=False).iloc[0]["category"]
+               if "신규" in rate_data["customer_segment"].values else 0
+    top_cat  = cat_sales.sort_values("net_sales", ascending=False).iloc[0]["category"] \
+               if len(cat_sales) else "-"
 
     st.info(
         f"**VIP 세그먼트 PB 구매율: {vip_rate:.1f}%**\n\n"
